@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: flask_allergie_app
+    restart: unless-stopped
+    ports:
+      - "8080:5000"
+    volumes:
+      - ./uploads:/app/uploads
+    env_file:
+      - ./.env
+    depends_on:
+      - db
+    # AJOUTEZ CES LIGNES POUR INITIALISER LA DB AU DEMARRAGE DU CONTENEUR
+    command: >
+      sh -c "python init_db.py && flask run --host=0.0.0.0 --port=5000"
+      # Ou si votre app.py est exécutable via `python app.py` et contient `app.run` :
+      # sh -c "python init_db.py && python app.py"
+
+  db:
+    image: postgres:13-alpine
+    container_name: postgres_allergie_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: allergiedb
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck: # AJOUTEZ UN HEALTHCHECK POUR LA DB
+      test: ["CMD-SHELL", "pg_isready -U user -d allergiedb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
